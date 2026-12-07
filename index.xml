@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<index version="1" name="reaper-fx-organizer" commit="main">
+  <category name="FX">
+    <reapack name="FX Organizer.lua" type="script" desc="REAPER FX Organizer">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fcharset0 Helvetica;}{\f1 \fcharset0 Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 Clean, modern ReaImGui interface to hide, deduplicate (CLAP > VST3 > VST2 > AU), auto-categorize, manage native REAPER 7 FX folders, and switch between per-project plugin Toolboxes.\par}
+}
+]]></description>
+        <link rel="website">https://github.com/eliyahillel/reaper-fx-organizer</link>
+      </metadata>
+      <version name="1.1.0" author="Eliyah" time="2026-12-07T09:20:00Z">
+        <changelog><![CDATA[v1.1.0 - Pro UI redesign, native [HiddenFX] cache resolution, Undo stack, double-click FX adding, Save & Restart, cross-platform support, and Project Toolboxes.]]></changelog>
+        <source main="main">https://raw.githubusercontent.com/eliyahillel/reaper-fx-organizer/main/FX/FX%20Organizer.lua</source>
+      </version>
+    </reapack>
+  </category>
+</index>

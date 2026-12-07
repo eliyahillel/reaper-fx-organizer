@@ -1,0 +1,22 @@
+name: Update ReaPack index
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - index.xml
+      - README.md
+
+permissions:
+  contents: write
+
+jobs:
+  reapack-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: cfillion/reapack-index@v1
+        with:
+          commit-message: "Update ReaPack index"
