@@ -1,14 +1,15 @@
-# REAPER FX Organizer
+# FX Organizer
 
-A ReaImGui script for managing REAPER's native `reaper-fxfolders.ini` (`[HiddenFX]` and custom folders) in a cleaner UI.
+A clean ReaImGui interface for managing REAPER's native `reaper-fxfolders.ini` (`[HiddenFX]` and custom folders) without cluttering plugin names with `#`.
 
-- Batch-hide/show plugins without renaming them with `#`
-- Deduplicate plugin formats (prefers `CLAP > VST3 > VST2 > AU`)
-- Auto-categorize visible plugins into folders (`EQ`, `Dynamics`, `Reverb`, `Delay`, etc.)
-- Clean up stale/dead entries (e.g. old paths from another OS)
-- Create per-project **Toolboxes** (remembered per `.RPP` project)
-- Double-click any plugin in the list to add it straight to the selected track
-- Undo stack (`Cmd/Ctrl+Z`) and automatic `.bak` backup before saving
+## Features
+
+- **Hide / Show plugins:** Click any plugin's status dot or select multiple plugins (`Shift`/`Cmd`/`Ctrl`) and press `H` to batch-hide or unhide them.
+- **Format deduplication:** Automatically hides duplicate formats while keeping your preferred priority (`CLAP > VST3 > VST2 > AU`).
+- **Auto-categorization:** Sorts visible plugins into category folders (`EQ`, `Dynamics`, `Reverb`, `Delay`, `Modulation`, `Instruments`, etc.).
+- **Project Toolboxes:** Create custom plugin sets (e.g. `Live Mix`, `Podcast`) and switch between them. The active Toolbox is remembered per `.RPP` project.
+- **Quick FX adding:** Double-click any plugin in the list (or press `Enter`) to add it straight to the selected track(s).
+- **Safe editing:** Full Undo (`Cmd/Ctrl+Z`) and automatic `.bak` backup of `reaper-fxfolders.ini` before saving.
 
 ## Installation
 
@@ -24,10 +25,11 @@ A ReaImGui script for managing REAPER's native `reaper-fxfolders.ini` (`[HiddenF
 1. Download `FX Organizer.ReaperPkg` from [Releases](https://github.com/eliyahillel/reaper-fx-organizer/releases).
 2. Drag and drop it onto REAPER.
 
-## Requirements
-- **REAPER 7+**
-- **ReaImGui** (`ReaImGui: ReaScript binding for Dear ImGui` via ReaPack — if missing, the script prompts ReaPack to open the install page)
+## Notes & Requirements
+
+- Requires **REAPER 7+** and **ReaImGui** (`ReaImGui: ReaScript binding for Dear ImGui` via ReaPack — if missing, the script prompts ReaPack to open the install page).
+- After saving changes to `[HiddenFX]` or folders, click **Save & Restart** (or restart REAPER) so REAPER's native FX Browser reloads `reaper-fxfolders.ini`.
 
 ---
 
-*Note: Built with AI assistance. If that's not your thing, feel free to skip it.*
+*(Built with AI assistance. If that's not your thing, feel free to skip it.)*
