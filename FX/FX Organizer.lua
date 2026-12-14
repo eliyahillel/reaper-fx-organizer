@@ -1,11 +1,12 @@
 -- @description REAPER FX Organizer
 -- @author Eliyah
--- @version 1.1.0
+-- @version 1.2.0
 -- @about
 --   Clean, modern ReaImGui interface to hide, deduplicate (CLAP > VST3 > VST2 > AU),
 --   auto-categorize, manage native REAPER 7 FX folders, and switch between per-project
 --   plugin Toolboxes.
 -- @changelog
+--   v1.2.0 - Added Native vs x86/x86_64 architecture detection, table badge, and quick filter.
 --   v1.1.0 - Ground-up pro UI redesign: custom vector status dots, vector favorite stars,
 --            tinted ghost format pills, right-aligned sidebar counts, Tools dropdown,
 --            contextual bulk bar, and improved plugin name parsing.
@@ -114,6 +115,11 @@ local C = {
     LV2   = { 0x84CC1622, 0x84CC1655, 0xBEF264FF },
     OTHER = { 0x6B728020, 0x6B728044, 0x9CA3AFFF },
   },
+
+  arch_badges = {
+    NATIVE = { 0x10B9811A, 0x10B98144, 0x6EE7B7FF },
+    X86    = { 0xF59E0B24, 0xF59E0B66, 0xFBBF24FF },
+  },
 }
 
 local AUTO_CATEGORIES = {
@@ -166,6 +172,17 @@ local function parse_fx_entry(raw_name, ident)
     end
   end
 
+  -- Detect architecture (Native vs bridged x86 / x86_64) before stripping tags
+  local arch = "native"
+  local arch_label = "Native"
+  if raw_name:find("%(x86_64%)") then
+    arch = "x86"
+    arch_label = "x86_64"
+  elseif raw_name:find("%(x86%)") then
+    arch = "x86"
+    arch_label = "x86"
+  end
+
   -- Clean trailing channel/arch tags like "(8 out)", "(64 out)", "(2->8ch)", "(x86_64)", "(mono)"
   local stripped = rest
   stripped = stripped:gsub("%s*%([%d%-%>]+ch%)", "")
@@ -216,10 +233,12 @@ local function parse_fx_entry(raw_name, ident)
     developer  = developer,
     format     = fmt,
     fmt_label  = fmt_label,
+    arch       = arch,
+    arch_label = arch_label,
     fx_type    = FORMAT_TO_TYPE[fmt] or 3,
     is_inst    = is_inst,
     norm_key   = norm,
-    search_str = (clean_name .. " " .. developer .. " " .. fmt .. " " .. raw_name .. " " .. ident):lower(),
+    search_str = (clean_name .. " " .. developer .. " " .. fmt .. " " .. arch .. " " .. arch_label .. " " .. raw_name .. " " .. ident):lower(),
   }
 end
 
@@ -285,6 +304,7 @@ local state = {
   view = "visible",
   search = "",
   fmt_filter = "ALL",
+  arch_filter = "ALL",
   inst_only = false,
   selected = {},
   last_clicked_idx = nil,
@@ -1050,6 +1070,9 @@ local function get_filtered_plugins()
     if pass and state.inst_only and not p.is_inst then
       pass = false
     end
+    if pass and state.arch_filter ~= "ALL" and p.arch ~= state.arch_filter then
+      pass = false
+    end
     if pass and q ~= "" and not p.search_str:find(q, 1, true) then
       pass = false
     end
@@ -1415,8 +1438,8 @@ local function draw_main_panel()
 
   ImGui.PushStyleColor(ctx, ImGui.Col_ChildBg, 0x00000000)
   if ImGui.BeginChild(ctx, "MainPanel", 0, -44, 0) then
-    -- Top Bar: Search + Segmented Format Filter + Instruments + Tools menu
-    ImGui.SetNextItemWidth(ctx, 250)
+    -- Top Bar: Search + Segmented Format Filter + Instruments + Arch Filter + Tools menu
+    ImGui.SetNextItemWidth(ctx, 200)
     local changed, new_search = ImGui.InputTextWithHint(ctx, "##search", "Search plugins or developers...", state.search)
     if changed then state.search = new_search end
     if state.search ~= "" then
@@ -1456,6 +1479,26 @@ local function draw_main_panel()
     ImGui.PushStyleColor(ctx, ImGui.Col_Text,          state.inst_only and 0x6EE7B7FF or C.text_secondary)
     if ImGui.Button(ctx, "Instruments") then state.inst_only = not state.inst_only end
     ImGui.PopStyleColor(ctx, 3)
+
+    -- Architecture segmented tabs (All / Native / x86)
+    ImGui.SameLine(ctx, 0, 10)
+    ImGui.PushStyleVar(ctx, ImGui.StyleVar_ItemSpacing, 2, 6)
+    local arch_opts = {
+      { id = "ALL",    label = "All##arch_all",       bg = C.accent_soft, bg_hov = 0x4C82F738, txt = 0x9BC0FFFF, tip = "Show all architectures" },
+      { id = "native", label = "Native##arch_native", bg = 0x10B98126,    bg_hov = 0x10B9813A, txt = 0x6EE7B7FF, tip = "Show Native plugins only" },
+      { id = "x86",    label = "x86##arch_x86",       bg = 0xF59E0B28,    bg_hov = 0xF59E0B3D, txt = 0xFBBF24FF, tip = "Show bridged x86 / x86_64 plugins only" },
+    }
+    for _, ao in ipairs(arch_opts) do
+      local is_on = (state.arch_filter == ao.id)
+      ImGui.PushStyleColor(ctx, ImGui.Col_Button,        is_on and ao.bg or 0x00000000)
+      ImGui.PushStyleColor(ctx, ImGui.Col_ButtonHovered, is_on and ao.bg_hov or 0xFFFFFF0D)
+      ImGui.PushStyleColor(ctx, ImGui.Col_Text,          is_on and ao.txt or C.text_secondary)
+      if ImGui.Button(ctx, ao.label) then state.arch_filter = ao.id end
+      if ImGui.IsItemHovered(ctx) then ImGui.SetTooltip(ctx, ao.tip) end
+      ImGui.PopStyleColor(ctx, 3)
+      ImGui.SameLine(ctx)
+    end
+    ImGui.PopStyleVar(ctx, 1)
 
     -- Right-aligned "Tools" dropdown (keeps cleanup tools neat & out of the way)
     local right_x = ImGui.GetWindowWidth(ctx) - 82
@@ -1599,14 +1642,15 @@ local function draw_main_panel()
     ImGui.PushStyleColor(ctx, ImGui.Col_ChildBg, C.bg_surface)
     if ImGui.BeginChild(ctx, "TableCard", 0, 0, ImGui.ChildFlags_Border) then
       local tflags = ImGui.TableFlags_RowBg | ImGui.TableFlags_ScrollY | ImGui.TableFlags_BordersInnerH | ImGui.TableFlags_SizingStretchProp
-      if ImGui.BeginTable(ctx, "FXTable", 6, tflags, 0, 0) then
+      if ImGui.BeginTable(ctx, "FXTable", 7, tflags, 0, 0) then
         ImGui.TableSetupScrollFreeze(ctx, 0, 1)
         ImGui.TableSetupColumn(ctx, "##vis",    ImGui.TableColumnFlags_WidthFixed, 28)
         ImGui.TableSetupColumn(ctx, "##fav",    ImGui.TableColumnFlags_WidthFixed, 26)
         ImGui.TableSetupColumn(ctx, "Plugin",   ImGui.TableColumnFlags_WidthStretch, 1.0)
         ImGui.TableSetupColumn(ctx, "Developer",ImGui.TableColumnFlags_WidthFixed, 155)
         ImGui.TableSetupColumn(ctx, "Format",   ImGui.TableColumnFlags_WidthFixed, 68)
-        ImGui.TableSetupColumn(ctx, "Folders",  ImGui.TableColumnFlags_WidthFixed, 150)
+        ImGui.TableSetupColumn(ctx, "Arch",     ImGui.TableColumnFlags_WidthFixed, 68)
+        ImGui.TableSetupColumn(ctx, "Folders",  ImGui.TableColumnFlags_WidthFixed, 145)
 
         -- Subtle uppercase header row
         if font_small then ImGui.PushFont(ctx, font_small) end
@@ -1718,7 +1762,15 @@ local function draw_main_panel()
           ImGui.TableNextColumn(ctx)
           draw_ghost_pill(p.fmt_label, C.badges[p.format] or C.badges.OTHER)
 
-          -- Col 6: Folder chips
+          -- Col 6: Architecture Pill (Native vs x86/x86_64)
+          ImGui.TableNextColumn(ctx)
+          local arch_style = (p.arch == "x86") and C.arch_badges.X86 or C.arch_badges.NATIVE
+          draw_ghost_pill(p.arch_label, arch_style)
+          if ImGui.IsItemHovered(ctx) then
+            ImGui.SetTooltip(ctx, p.arch == "x86" and "Bridged x86 / x86_64 plugin" or "Native architecture plugin")
+          end
+
+          -- Col 7: Folder chips
           ImGui.TableNextColumn(ctx)
           local pflds = get_plugin_folders(p.ident)
           for fi, fn in ipairs(pflds) do
